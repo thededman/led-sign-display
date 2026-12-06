@@ -21,8 +21,9 @@ for f in birthdays roasts; do
   found=$?
   set -e
   case $found in
-    0) mkdir -p "$BACKUP" && chmod 700 "$BACKUP"
-       ssh "$HOST" "cat /var/lib/led-sign/$f" > "$BACKUP/$f" ;;
+    0) mkdir -p "$BACKUP" && chmod 700 "$BACKUP"  # the last copy stays until a new one is whole
+       ssh "$HOST" "cat /var/lib/led-sign/$f" > "$BACKUP/$f.new"
+       mv "$BACKUP/$f.new" "$BACKUP/$f" ;;
     1) MISSING="$MISSING $f" ;;
     *) echo "Can't reach $HOST" >&2; exit 1 ;;
   esac

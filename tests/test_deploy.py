@@ -13,6 +13,9 @@ FAKE_SSH = r"""#!/bin/sh
 [ "$1" = "-t" ] && shift
 shift
 [ -n "$PI_OFFLINE" ] && exit 255
+if [ -n "$DROP_ON" ]; then                   # the connection drops during this command
+  case "$*" in *"$DROP_ON"*) exit 255 ;; esac
+fi
 case "$*" in
   *"tar xzf"*) cat > /dev/null; exit 0 ;;   # the copy of the program
   *make*) exit 0 ;;                        # the build and install
@@ -59,6 +62,15 @@ class Backups(unittest.TestCase):
         self.assertEqual((self.pi / "birthdays").read_text(), "")
         self.assertEqual((self.pi / "roasts").read_text(), "ALEX: ALEX NAPS PRO\n")
         self.assertIn("Put back the roasts", result.stdout)
+
+    def test_a_dropped_connection_keeps_the_last_copy(self):
+        """The copy here may be the only one left if the Pi's card has to be re-flashed."""
+        self.backup.mkdir()
+        (self.backup / "roasts").write_text("ALEX: OLD ONE\n")
+        (self.pi / "roasts").write_text("ALEX: NEW ONE\n")
+        result = self.deploy(DROP_ON="cat /var/lib/led-sign/roasts")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual((self.backup / "roasts").read_text(), "ALEX: OLD ONE\n")
 
     def test_stops_when_the_pi_cant_be_reached(self):
         result = self.deploy(PI_OFFLINE="1")

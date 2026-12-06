@@ -48,7 +48,7 @@ step with the Pi's clock:
 
 The **Birthday** show plays all day on each birthday you add on the phone page, with their
 names, and **roasts the birthday people** all day long, by name and new age (good-natured;
-the neighbors can read it too), with the scores every third screen. More holidays are on the way
+the neighbors can read it too), with the scores after every third screen. More holidays are on the way
 ([#6](https://github.com/thededman/led-sign-display/issues/6)); Halloween comes back, rebuilt,
 next October:
 
@@ -61,8 +61,8 @@ next October:
 | ![WELCOME!](docs/images/halloween-welcome.png) | ![Three jack-o'-lanterns](docs/images/halloween-pumpkins.png) |
 | **Halloween**: WELCOME! | Jack-o'-lanterns, bats, ghosts and a BOO! finale |
 
-On the Pi, **every other screen is today's NFL scores** (every third on a birthday), three
-games at a time with a bouncing football:
+On the Pi, **every other screen is today's NFL scores** (on a birthday, after every third
+screen), three games at a time with a bouncing football:
 
 ![A scores screen: a football, then DET 24 @ DAL 21](docs/images/nfl-scores.png)
 
@@ -197,14 +197,17 @@ roasts are in `src/shows/birthday_words.h`: some for any age and a set for parti
 and 26 so far), with `{NAME}` and `{AGE}` filled in from the phone page's Birthdays list (add a
 birth year to get the age ones). Personal roasts, the ones about the people themselves, are
 kept only on the Pi, never in the repo: put them in `/var/lib/led-sign/roasts`, one
-`NAME: ROAST` a line, with the name as it is on the Birthdays list. Each person's own roasts
-come up every other time it's their turn, and the sign picks up changes to the file straight
-away. `pi/deploy.sh` keeps a copy of the file in `~/.led-sign/` and puts it back after a
-re-flash, like the birthdays. On a birthday the scores come every third screen.
+`NAME: ROAST` a line, with the name as it is on the Birthdays list, in the sign's letters, and
+`{NAME}` or `{AGE}` if you like. Each person's own roasts come up every other time it's their
+turn, and the sign picks up changes to the file straight away. They come back on that
+person's birthday every year, so take them off afterwards by emptying the file
+(`: > /var/lib/led-sign/roasts`). Don't delete it: `pi/deploy.sh` keeps a copy of the file
+in `~/.led-sign/` and puts it back whenever the Pi has none, as after a re-flash, like the
+birthdays. On a birthday the scores come after every third screen.
 
 **NFL scores.** `pi/scores.py` checks ESPN's public scoreboard (unofficial, no key needed)
-every 30 seconds while games are on, and every other screen of the show (every third on a
-birthday) is a scores ticker:
+every 30 seconds while games are on, and every other screen of the show (on a birthday, after
+every third screen) is a scores ticker:
 `BUF 17 @ KC 21 Q3 4:32`, `NYG 10 @ DAL 24 FINAL`, `MIA @ NE 1:00 PM`. The phone page turns
 scores on or off and sets a favorite team whose game shows every time. With no games today
 there are no scores screens.
