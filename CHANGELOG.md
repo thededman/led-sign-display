@@ -6,6 +6,20 @@ All notable changes to the sign are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-06
+
+### Added
+- Birthday roasts: on a birthday the sign roasts each birthday person all day, taking turns
+  when several share the day. General roasts by name and new age (a set for turning 21, one
+  for 26, and more for any age) come from the repo; personal roasts come from a file kept
+  only on the Pi, one `NAME: ROAST` a line, and come up every other turn. A phone message
+  takes every third roast's turn.
+- `pi/deploy.sh` keeps a copy of the personal roasts on your computer and puts them back on a
+  freshly set-up Pi, like the birthdays.
+
+### Changed
+- On a birthday the football scores come after every third screen instead of every other one.
+
 ## [1.5.0] - 2026-11-22
 
 ### Added
@@ -133,7 +147,8 @@ All notable changes to the sign are listed here. The format follows
 ### Known issues
 - The ESP32 DevKit V1 build can't drive this display without a 3.3 V → 5 V level shifter.
 
-[Unreleased]: https://github.com/thededman/led-sign-display/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/thededman/led-sign-display/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/thededman/led-sign-display/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/thededman/led-sign-display/compare/v1.4.2...v1.5.0
 [1.4.2]: https://github.com/thededman/led-sign-display/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/thededman/led-sign-display/compare/v1.4.0...v1.4.1
