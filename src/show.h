@@ -14,7 +14,7 @@ const char *phoneMessage(bool *isNew);
 // favourite team's game. None on the UNO.
 uint8_t scoreCount();
 const char *scoreLine(uint8_t i);
-// The day's values from the Pi's today file ("show", "why", "names", "turning"), or "" (never
+// The day's values from the Pi's today file ("show", "why", "names", "turning", "people"), or "" (never
 // null; the UNO has none). The text may change between frames, but the pointer stays valid.
 const char *today(const char *key);
 

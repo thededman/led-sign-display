@@ -226,6 +226,7 @@ int main() {
   assert(!std::strcmp(t.show, "birthday") && !std::strcmp(t.why, "auto"));
   assert(!std::strcmp(t.names, "ALEX & ROBIN") && !std::strcmp(t.turning, "ROBIN TURNS 60!"));
   assert(!std::strcmp(todayValue(t, "names"), "ALEX & ROBIN") && !std::strcmp(todayValue(t, "nope"), ""));
+  assert(!std::strcmp(t.people, "ALEX:|ROBIN:60") && !std::strcmp(todayValue(t, "people"), "ALEX:|ROBIN:60"));
 
   // garbage: lines without '=', an empty key, a key with no value, a 200-letter name
   const std::string junk = "garbage\n=\nshow\nnames=" + std::string(200, 'A') + "\n";

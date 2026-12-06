@@ -19,7 +19,8 @@ void parseToday(const char *text, Today *t) {
       const size_t keyLen = eq - line, valueLen = stop - eq - 1;
       struct { const char *key; char *to; size_t size; } fields[] = {
         {"show", t->show, sizeof t->show}, {"why", t->why, sizeof t->why},
-        {"names", t->names, sizeof t->names}, {"turning", t->turning, sizeof t->turning}};
+        {"names", t->names, sizeof t->names}, {"turning", t->turning, sizeof t->turning},
+        {"people", t->people, sizeof t->people}};
       for (auto &f : fields)
         if (strlen(f.key) == keyLen && memcmp(f.key, line, keyLen) == 0)
           copyValue(f.to, f.size, eq + 1, valueLen);
@@ -33,6 +34,7 @@ const char *todayValue(const Today &t, const char *key) {
   if (strcmp(key, "why") == 0) return t.why;
   if (strcmp(key, "names") == 0) return t.names;
   if (strcmp(key, "turning") == 0) return t.turning;
+  if (strcmp(key, "people") == 0) return t.people;
   return "";
 }
 #endif
