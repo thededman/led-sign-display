@@ -54,3 +54,6 @@ void newYearCountdown();  // on New Year's Eve: the run-up to midnight and HAPPY
 // has changed, so the rest of the pass is skipped
 void play(void (*scene)());
 void playThenScores(void (*scene)());  // the scene, then the scores screen
+// The scene, then the scores screen after every nth screen played this way (the count carries
+// on from one pass to the next)
+void playThenScoresEvery(uint8_t n, void (*scene)());

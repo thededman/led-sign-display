@@ -449,3 +449,12 @@ void playThenScores(void (*scene)()) {
   play(scene);
   play(sceneScores);
 }
+
+void playThenScoresEvery(uint8_t n, void (*scene)()) {
+  static uint8_t played;
+  play(scene);
+  if (++played >= n) {
+    played = 0;
+    play(sceneScores);
+  }
+}

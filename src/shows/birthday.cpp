@@ -1,6 +1,7 @@
 // The birthday show: confetti, the names from the phone page doing the wave, a cake whose
 // candles blow out and then get eaten, balloons, fireworks, a present, a party blower, a
-// sing-along, and jokes with a parade of cupcake, present, party hat and balloon.
+// sing-along, and roasts of the birthday people (jokes when nobody's birthday is today) with a
+// parade of cupcake, present, party hat and balloon. The scores come every third screen.
 #include "../config.h"
 #if WANT_SHOW(BIRTHDAY)
 #ifdef ARDUINO
@@ -443,17 +444,26 @@ static void sceneFinale() {
   fireworks(4);
 }
 
+// On a birthday the sign mostly roasts, with the scores every third screen
+static void play3(void (*scene)()) { playThenScoresEvery(3, scene); }
+
 void runBirthday() {
   showMarcher = drawMarcher;
-  playThenScores(sceneHappyBirthday);
-  if (today("names")[0]) playThenScores(sceneNames);
-  if (today("turning")[0]) playThenScores(sceneTurning);
-  playThenScores(sceneCake);
-  playThenScores(sceneRoast);
-  playThenScores(interlude);
-  playThenScores(sceneRoast);
-  playThenScores(interlude);
-  playThenScores(sceneFinale);
+  play3(sceneHappyBirthday);
+  if (today("names")[0]) play3(sceneNames);
+  if (today("turning")[0]) play3(sceneTurning);
+  play3(sceneRoast);
+  play3(sceneRoast);
+  play3(sceneCake);
+  play3(sceneRoast);
+  play3(sceneRoast);
+  play3(interlude);
+  play3(sceneRoast);
+  play3(sceneRoast);
+  play3(interlude);
+  play3(sceneRoast);
+  play3(sceneRoast);
+  play3(sceneFinale);
 }
 
 #endif

@@ -101,7 +101,11 @@ static const char *const SCORE_LINES[16] = {
   "NYG 10 @ DAL 24 FINAL", "MIA @ NE 1:00 PM", "BOS 101 @ NY 99 Q4 0:40", "CHI 3 @ TOR 2 P3 1:15",
   "LAL @ GS 10:30 PM", "SEA 20 @ ARI 17 OT 2:00", "DEN 9 @ LV 6 FINAL", "PIT @ CLE 4:25 PM",
   "TB 14 @ NO 14 HALFTIME", "HOU 7 @ IND 10 END Q1", "CAR @ ATL 1:00 PM", "WSH 21 @ PHI 28 FINAL"};
-uint8_t scoreCount() { return testScores; }
+static int scoreCalls;  // how many scores screens were asked for
+uint8_t scoreCount() {
+  scoreCalls++;
+  return testScores;
+}
 const char *scoreLine(uint8_t i) { return i < testScores ? SCORE_LINES[i] : nullptr; }
 static const char *todayNames = "", *todayTurning = "", *todayPeople = "";
 const char *today(const char *key) {
@@ -267,6 +271,26 @@ int main() {
   const std::string junk = "garbage\n=\nshow\nnames=" + std::string(200, 'A') + "\n";
   parseToday(junk.c_str(), &t);
   assert(t.show[0] == 0 && std::strlen(t.names) == sizeof t.names - 1);
+
+  // on a birthday the scores come after every third screen: 15 screens a pass, 5 scores screens,
+  // pass after pass
+  testScores = 16;
+  todayShow = "birthday";
+  todayNames = "ALEX & ROBIN";
+  todayTurning = "ALEX TURNS 21! ROBIN TURNS 26!";
+  todayPeople = "ALEX:21|ROBIN:26";
+  for (int pass = 0; pass < 3; pass++) {
+    scoreCalls = 0;
+    runShow();
+    assert(scoreCalls == 5);
+  }
+  todayNames = todayTurning = "";
+  // the other shows still have the scores after every screen
+  todayShow = "thanksgiving";
+  scoreCalls = 0;
+  runShow();
+  assert(scoreCalls == 8);  // its 8 screens, each followed by the scores
+  testScores = 0;
 
   // roasts: they take turns between the birthday people, with names and ages filled in, only
   // in the sign's letters, and no general roast repeats until all of a person's have shown
