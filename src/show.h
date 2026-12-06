@@ -17,6 +17,9 @@ const char *scoreLine(uint8_t i);
 // The day's values from the Pi's today file ("show", "why", "names", "turning", "people"), or "" (never
 // null; the UNO has none). The text may change between frames, but the pointer stays valid.
 const char *today(const char *key);
+// The Pi's roasts file (one "NAME: ROAST" a line, kept only on the Pi), or "" (never null). The
+// text may change between frames, but the pointer stays valid.
+const char *personalRoasts();
 
 // The local date and time, for countdowns: false when there's no clock (the UNO)
 struct LocalTime {

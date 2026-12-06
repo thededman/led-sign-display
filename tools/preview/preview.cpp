@@ -5,7 +5,8 @@
 //   preview.html?sheet=0-30   a still every 0.5 s from 0 to 30 s (&every=250 for every 250 ms)
 // With PREVIEW_SCORES pointing at a file of game lines (like the Pi's scores file), the
 // scores screens show up too. With PREVIEW_TODAY pointing at a today file (like the Pi's,
-// e.g. tools/preview/samples/birthday.today), it plays that day's show. With PREVIEW_CLOCK
+// e.g. tools/preview/samples/birthday.today), it plays that day's show, and PREVIEW_ROASTS can
+// point at a roasts file like the Pi's (tools/preview/samples/roasts). With PREVIEW_CLOCK
 // ("2026-12-31 23:58:30") the show has a clock that starts there and moves on with the frames.
 #include <cstdio>
 #include <fstream>
@@ -79,6 +80,9 @@ static std::vector<std::string> scores;  // sample games, if PREVIEW_SCORES name
 static Today todayValues;  // from PREVIEW_TODAY, if set
 
 const char *today(const char *key) { return todayValue(todayValues, key); }
+
+static std::string roasts;  // from PREVIEW_ROASTS, if set
+const char *personalRoasts() { return roasts.c_str(); }
 
 uint8_t scoreCount() { return scores.size(); }
 const char *scoreLine(uint8_t i) { return i < scores.size() ? scores[i].c_str() : nullptr; }
@@ -165,6 +169,11 @@ int main(int argc, char **argv) {
     if (!in) std::fprintf(stderr, "can't read PREVIEW_TODAY file %s\n", path);
     const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     parseToday(text.c_str(), &todayValues);
+  }
+  if (const char *path = std::getenv("PREVIEW_ROASTS")) {
+    std::ifstream in(path);
+    if (!in) std::fprintf(stderr, "can't read PREVIEW_ROASTS file %s\n", path);
+    roasts.assign((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
   }
   if (const char *path = std::getenv("PREVIEW_SCORES")) {
     std::ifstream in(path);

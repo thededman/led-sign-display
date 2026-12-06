@@ -5,7 +5,8 @@
 // The phone page writes a small key=value file (brightness, paused, skip, message) at
 // /var/lib/led-sign/settings, or wherever LEDSIGN_SETTINGS points; scores.py keeps today's
 // football games, one per line, at /var/lib/led-sign/scores (or LEDSIGN_SCORES), and which
-// show plays today at /var/lib/led-sign/today (or LEDSIGN_TODAY).
+// show plays today at /var/lib/led-sign/today (or LEDSIGN_TODAY). Personal birthday roasts, kept
+// only on the Pi, are at /var/lib/led-sign/roasts (or LEDSIGN_ROASTS), one "NAME: ROAST" a line.
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -31,6 +32,7 @@ using std::chrono::milliseconds;
 static const char *settingsPath = "/var/lib/led-sign/settings";
 static const char *scoresPath = "/var/lib/led-sign/scores";
 static const char *todayPath = "/var/lib/led-sign/today";
+static const char *roastsPath = "/var/lib/led-sign/roasts";
 static std::string lastSettings;  // file contents as last read, to spot changes
 static Clock::time_point checkedAt;
 
@@ -103,12 +105,33 @@ static void readToday() {
   std::memcpy(&todayNow, &next, sizeof next);
 }
 
+// The personal roasts. The text is rewritten in place, so a roast being drawn stays valid; a
+// missing file means none.
+static char roastsNow[8192];
+static std::string lastRoasts;
+
+static void readRoasts() {
+  std::ifstream in(roastsPath);
+  std::string text;
+  if (in) {
+    std::stringstream all;
+    all << in.rdbuf();
+    text = all.str();
+  }
+  if (text == lastRoasts) return;
+  lastRoasts = text;
+  const size_t n = std::min(text.size(), sizeof roastsNow - 1);
+  std::memcpy(roastsNow, text.data(), n);
+  roastsNow[n] = 0;
+}
+
 static void checkSettings() {
   if (Clock::now() - checkedAt < milliseconds(300)) return;
   checkedAt = Clock::now();
   readSettings();
   readScores();
   readToday();
+  readRoasts();
 }
 
 bool frame(uint16_t ms) {
@@ -149,6 +172,8 @@ const char *scoreLine(uint8_t i) { return i < scoreLines ? scores[i] : nullptr; 
 
 const char *today(const char *key) { return todayValue(todayNow, key); }
 
+const char *personalRoasts() { return roastsNow; }
+
 // True once the clock has been set from the internet since boot (what `timedatectl` calls
 // NTPSynchronized). Until then, after an offline reboot, the time is only the last one saved
 // and may be well behind, so there are no countdowns. Once synced it stays trusted.
@@ -184,10 +209,12 @@ int main(int argc, char **argv) {
   if (const char *path = std::getenv("LEDSIGN_SETTINGS")) settingsPath = path;
   if (const char *path = std::getenv("LEDSIGN_SCORES")) scoresPath = path;
   if (const char *path = std::getenv("LEDSIGN_TODAY")) todayPath = path;
+  if (const char *path = std::getenv("LEDSIGN_ROASTS")) roastsPath = path;
   matrixBegin(ORIENTATION, brightness);
   readSettings();
   readScores();
   readToday();
+  readRoasts();
   skipping = false;     // the first show starts from the top
   messageNew = false;  // a message left from before shows in turn, not straight away
 

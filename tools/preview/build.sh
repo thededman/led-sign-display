@@ -1,8 +1,8 @@
 #!/bin/sh
 # Builds the show for the Mac and writes tools/preview/build/preview.html
 set -e
-# PREVIEW_TODAY and PREVIEW_SCORES may be relative to where you ran this from
-for var in PREVIEW_TODAY PREVIEW_SCORES; do
+# PREVIEW_TODAY, PREVIEW_SCORES and PREVIEW_ROASTS may be relative to where you ran this from
+for var in PREVIEW_TODAY PREVIEW_SCORES PREVIEW_ROASTS; do
   eval "path=\${$var:-}"
   case "$path" in
     "" | /*) ;;
