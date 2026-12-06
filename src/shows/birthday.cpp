@@ -1,13 +1,19 @@
 // The birthday show: confetti, the names from the phone page doing the wave, a cake whose
 // candles blow out and then get eaten, balloons, fireworks, a present, a party blower, a
-// sing-along, and jokes with a parade of cupcake, present, party hat and balloon.
+// sing-along, and roasts of the birthday people (jokes when nobody's birthday is today) with a
+// parade of cupcake, present, party hat and balloon. The scores come every third screen.
 #include "../config.h"
 #if WANT_SHOW(BIRTHDAY)
 #ifdef ARDUINO
   #error "The birthday show gets its names from the phone page, so it runs on the Pi only."
 #endif
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
 #include "../effects.h"
+#include "../today.h"
+#include "birthday.h"
 #include "birthday_sprites.h"
 #include "birthday_words.h"
 
@@ -179,10 +185,163 @@ static void sceneCake() {
   crumble();
 }
 
-static void sceneJoke() {
-  static uint8_t next;
-  ::sceneJoke(JOKES, JOKE_COUNT, &next);
+// ---------------------------------------------------------------- roasts
+
+// One of today's birthday people, and where they are in their roasts
+struct Person {
+  char name[13];
+  uint8_t age;        // 0 when no birth year was given
+  uint8_t turns;      // roast turns they've had: personal roasts on the 1st, 3rd, 5th...
+  uint8_t personal;   // their next line in the roasts file
+  uint8_t order[48];  // their general roasts (their age's, then the any-age ones), shuffled
+  uint8_t deck, at;   // how many there are, and the next to show
+};
+
+static Person people[4];
+static uint8_t peopleCount, whoseTurn, slot;
+static char peopleSeen[sizeof(Today::people)];  // the "people" value they came from
+static char roastText[200];
+
+static const AgeRoasts *ageRoasts(uint8_t age) {
+  for (const AgeRoasts &a : ROASTS_BY_AGE)
+    if (a.age == age) return &a;
+  return nullptr;
 }
+
+// The i-th of a person's general roasts: their age's first, then the any-age ones
+static const char *general(const Person &p, uint8_t i) {
+  const AgeRoasts *own = ageRoasts(p.age);
+  const uint8_t ownCount = own ? own->count : 0;
+  return i < ownCount ? own->lines[i] : ROASTS_ANY[i - ownCount];
+}
+
+// Deals a person's general roasts afresh, leaving out those that need an age they don't have
+static void shuffle(Person &p) {
+  const AgeRoasts *own = ageRoasts(p.age);
+  const uint8_t total = (own ? own->count : 0) + COUNT_OF(ROASTS_ANY);
+  p.deck = p.at = 0;
+  for (uint8_t i = 0; i < total && p.deck < sizeof p.order; i++)
+    if (p.age || !strstr(general(p, i), "{AGE}")) p.order[p.deck++] = i;
+  for (uint8_t i = p.deck; i > 1; i--) {
+    const uint8_t j = rnd(i), keep = p.order[i - 1];
+    p.order[i - 1] = p.order[j];
+    p.order[j] = keep;
+  }
+}
+
+// Today's people from "ALEX:21|ROBIN:" (each age after the last ':'), at most four
+static void meetPeople(const char *value) {
+  strncpy(peopleSeen, value, sizeof peopleSeen - 1);
+  peopleSeen[sizeof peopleSeen - 1] = 0;
+  peopleCount = whoseTurn = slot = 0;
+  for (const char *s = value; *s && peopleCount < COUNT_OF(people);) {
+    const size_t len = strcspn(s, "|");
+    const char *colon = nullptr;
+    for (const char *c = s; c < s + len; c++)
+      if (*c == ':') colon = c;
+    if (colon && colon > s) {
+      Person &p = people[peopleCount++];
+      memset(&p, 0, sizeof p);
+      snprintf(p.name, sizeof p.name, "%.*s", (int)(colon - s), s);
+      p.age = (uint8_t)atoi(colon + 1);
+      shuffle(p);
+    }
+    s += len;
+    if (*s == '|') s++;
+  }
+}
+
+// Copies a roast into out with {NAME} and {AGE} filled in, cut to fit
+static void fillRoast(const char *from, const Person &p, char *out, size_t size) {
+  size_t n = 0;
+  while (*from && n + 1 < size) {
+    if (!strncmp(from, "{NAME}", 6)) {
+      n += snprintf(out + n, size - n, "%s", p.name);
+      from += 6;
+    } else if (!strncmp(from, "{AGE}", 5)) {
+      if (p.age) n += snprintf(out + n, size - n, "%u", (unsigned)p.age);
+      from += 5;
+    } else {
+      out[n++] = *from++;
+    }
+    if (n >= size) n = size - 1;  // snprintf says how much it wanted, not what fitted
+  }
+  out[n] = 0;
+}
+
+// The lines of the roasts file that belong to name ("NAME: ROAST", whatever the case and with
+// spaces anywhere around the name). Copies the want-th, cut to fit, and says how many there are.
+static uint8_t personalLines(const char *name, uint8_t want, char *out, size_t size) {
+  uint8_t count = 0;
+  const size_t nameLen = strlen(name);
+  for (const char *line = personalRoasts(); *line;) {
+    const char *end = line + strcspn(line, "\n");
+    const char *s = line;
+    while (*s == ' ' && s < end) s++;
+    if (nameLen && end - s > (long)nameLen && !strncasecmp(s, name, nameLen)) {
+      s += nameLen;
+      while (*s == ' ' && s < end) s++;
+      if (s < end && *s == ':') {
+        const char *text = s + 1, *stop = end;
+        while (text < stop && *text == ' ') text++;
+        while (stop > text && (stop[-1] == '\r' || stop[-1] == ' ')) stop--;
+        if (stop > text) {
+          if (count == want && out) snprintf(out, size, "%.*s", (int)(stop - text), text);
+          count++;
+        }
+      }
+    }
+    line = *end ? end + 1 : end;
+  }
+  return count;
+}
+
+const char *nextRoast() {
+  const char *value = today("people");
+  if (strcmp(value, peopleSeen) != 0) meetPeople(value);
+  bool isNew;
+  const char *phone = phoneMessage(&isNew);
+
+  if (!peopleCount) {  // nobody's birthday today: the jokes, a phone message every other time
+    static uint8_t next;
+    static bool phoneTurn;
+    phoneTurn = !phoneTurn;
+    if (phone && phoneTurn) {
+      snprintf(roastText, sizeof roastText, "%s", phone);
+    } else {
+      snprintf(roastText, sizeof roastText, "%s", (const char *)pgm_read_ptr(&JOKES[next]));
+      next = (next + 1) % JOKE_COUNT;
+    }
+    return roastText;
+  }
+
+  slot = (slot + 1) % 3;
+  if (slot == 0 && phone) {  // every third slot is the phone's
+    snprintf(roastText, sizeof roastText, "%s", phone);
+    return roastText;
+  }
+  Person &p = people[whoseTurn];
+  whoseTurn = (whoseTurn + 1) % peopleCount;
+  if (p.turns++ % 2 == 0) {  // their own roasts, every other turn
+    const uint8_t mine = personalLines(p.name, 255, nullptr, 0);
+    if (mine) {
+      char line[sizeof roastText];
+      personalLines(p.name, p.personal % mine, line, sizeof line);
+      p.personal = (p.personal % mine + 1) % mine;
+      fillRoast(line, p, roastText, sizeof roastText);
+      return roastText;
+    }
+  }
+  if (p.at >= p.deck) shuffle(p);
+  if (!p.deck) {  // nothing that fits them: a joke
+    snprintf(roastText, sizeof roastText, "%s", (const char *)pgm_read_ptr(&JOKES[0]));
+    return roastText;
+  }
+  fillRoast(general(p, p.order[p.at++]), p, roastText, sizeof roastText);
+  return roastText;
+}
+
+static void sceneRoast() { parade(nextRoast(), 1 + rnd(4)); }
 
 // Balloons float up past the sign
 static void balloons() {
@@ -285,17 +444,26 @@ static void sceneFinale() {
   fireworks(4);
 }
 
+// On a birthday the sign mostly roasts, with the scores every third screen
+static void play3(void (*scene)()) { playThenScoresEvery(3, scene); }
+
 void runBirthday() {
   showMarcher = drawMarcher;
-  playThenScores(sceneHappyBirthday);
-  if (today("names")[0]) playThenScores(sceneNames);
-  if (today("turning")[0]) playThenScores(sceneTurning);
-  playThenScores(sceneCake);
-  playThenScores(sceneJoke);
-  playThenScores(interlude);
-  playThenScores(sceneJoke);
-  playThenScores(interlude);
-  playThenScores(sceneFinale);
+  play3(sceneHappyBirthday);
+  if (today("names")[0]) play3(sceneNames);
+  if (today("turning")[0]) play3(sceneTurning);
+  play3(sceneRoast);
+  play3(sceneRoast);
+  play3(sceneCake);
+  play3(sceneRoast);
+  play3(sceneRoast);
+  play3(interlude);
+  play3(sceneRoast);
+  play3(sceneRoast);
+  play3(interlude);
+  play3(sceneRoast);
+  play3(sceneRoast);
+  play3(sceneFinale);
 }
 
 #endif

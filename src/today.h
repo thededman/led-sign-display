@@ -7,6 +7,7 @@ struct Today {
   char why[8];       // auto or picked
   char names[64];    // birthday names: "ALEX & ROBIN"
   char turning[96];  // "ROBIN TURNS 60!"
+  char people[96];   // today's birthday people and ages: "ALEX:|ROBIN:60" (age after the last ':')
 };
 
 // Fills t from the file's text; unknown keys and lines without '=' are skipped, values that

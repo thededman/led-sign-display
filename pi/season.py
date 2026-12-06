@@ -138,7 +138,11 @@ def available(show):
 
 
 def decide(now, birthdays, pick):
-    """What the sign plays now: {"show", "why", "names", "turning"}."""
+    """What the sign plays now: {"show", "why", "names", "turning", "people"}.
+
+    people is "NAME:AGE|NAME:AGE" for whoever has a birthday today (the age after the last colon,
+    empty without a birth year), so the birthday show can roast them; "" on any other day.
+    """
     today = now.date()
     todays = birthdays_on(today, birthdays)
     if pick in [i for i, _ in SHOWS]:
@@ -147,15 +151,17 @@ def decide(now, birthdays, pick):
         show, why = ("birthday" if todays else calendar_show(now)[0]), "auto"
     show = available(show)
 
-    names = turning = ""
+    names = turning = roasted = ""
     if show == "birthday":
         day, people = (today, todays) if todays else _next_birthdays(today, birthdays)
         names = join_names([p.name for p in people])
         turning = " ".join(f"{p.name} TURNS {day.year - p.year}!" for p in people if p.year)
-    return {"show": show, "why": why, "names": names, "turning": turning}
+        if todays:
+            roasted = "|".join(f"{p.name}:{day.year - p.year if p.year else ''}" for p in people)
+    return {"show": show, "why": why, "names": names, "turning": turning, "people": roasted}
 
 
 def today_text(decision):
     """The today file's contents, one key=value per line."""
-    keys = ("show", "why", "names", "turning")
+    keys = ("show", "why", "names", "turning", "people")
     return "".join(f"{k}={' '.join(str(decision.get(k, '')).split())}\n" for k in keys)

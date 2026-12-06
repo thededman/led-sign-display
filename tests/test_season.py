@@ -68,7 +68,7 @@ class Decide(unittest.TestCase):
         b = season.parse_birthdays("11-27 ALEX\n1966-11-27 ROBIN\n")
         d = season.decide(T(2026, 11, 27, 9), b, "auto")
         self.assertEqual(d, {"show": "birthday", "why": "auto", "names": "ALEX & ROBIN",
-                             "turning": "ROBIN TURNS 60!"})
+                             "turning": "ROBIN TURNS 60!", "people": "ALEX:|ROBIN:60"})
         picked = season.decide(T(2026, 11, 27, 9), b, "thanksgiving")  # a pick wins
         self.assertEqual((picked["show"], picked["why"]), ("thanksgiving", "picked"))
 
@@ -94,6 +94,22 @@ class Decide(unittest.TestCase):
         self.assertEqual((d["show"], d["why"], d["names"]), ("birthday", "picked", "SAM"))
         self.assertEqual(season.decide(T(2026, 11, 22, 9), [], "birthday")["names"], "")
 
+    def test_people_on_the_birthday(self):
+        """Each birthday person's name and age, the age after the last colon, empty without a year."""
+        b = season.parse_birthdays("07-04 ALEX\n1966-07-04 ROBIN\n")
+        self.assertEqual(season.decide(T(2026, 7, 4, 9), b, "auto")["people"], "ALEX:|ROBIN:60")
+
+    def test_no_people_when_picked_on_another_day(self):
+        """Nobody is roasted on a day that isn't their birthday, though the names still show."""
+        b = season.parse_birthdays("2005-03-02 SAM\n")
+        d = season.decide(T(2026, 11, 22, 9), b, "birthday")
+        self.assertEqual((d["names"], d["people"]), ("SAM", ""))
+
+    def test_no_people_on_other_shows(self):
+        b = season.parse_birthdays("2005-11-22 SAM\n")
+        d = season.decide(T(2026, 11, 22, 9), b, "thanksgiving")  # picked over the birthday
+        self.assertEqual((d["show"], d["people"]), ("thanksgiving", ""))
+
     def test_midnight_rollover(self):
         b = season.parse_birthdays("11-23 ALEX\n")
         self.assertEqual(season.decide(T(2026, 11, 22, 23, 59), b, "auto")["show"], "thanksgiving")
@@ -101,14 +117,15 @@ class Decide(unittest.TestCase):
 
     def test_today_text(self):
         self.assertEqual(season.today_text({"show": "birthday", "why": "auto", "names": "ALEX & ROBIN",
-                                            "turning": ""}),
-                         "show=birthday\nwhy=auto\nnames=ALEX & ROBIN\nturning=\n")
+                                            "turning": "", "people": "ALEX:|ROBIN:"}),
+                         "show=birthday\nwhy=auto\nnames=ALEX & ROBIN\nturning=\npeople=ALEX:|ROBIN:\n")
 
 
 class TodayFile(unittest.TestCase):
     def test_sample_matches_writer(self):
         """tests/today.sample is what the sign's C++ reader is tested against."""
-        decision = {"show": "birthday", "why": "auto", "names": "ALEX & ROBIN", "turning": "ROBIN TURNS 60!"}
+        decision = {"show": "birthday", "why": "auto", "names": "ALEX & ROBIN", "turning": "ROBIN TURNS 60!",
+                    "people": "ALEX:|ROBIN:60"}
         self.assertEqual(season.today_text(decision), (ROOT / "tests" / "today.sample").read_text())
 
 

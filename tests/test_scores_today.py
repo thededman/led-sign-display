@@ -31,7 +31,7 @@ class UpdateToday(unittest.TestCase):
         pathlib.Path(self.settings).write_text("show=auto\n")
         pathlib.Path(self.bdays).write_text("11-22 ALEX\n")
         self.assertTrue(scores.update_today(self.today, self.settings, self.bdays, T(2026, 11, 22, 9), synced=True))
-        self.assertEqual(self.read(self.today), "show=birthday\nwhy=auto\nnames=ALEX\nturning=\n")
+        self.assertEqual(self.read(self.today), "show=birthday\nwhy=auto\nnames=ALEX\nturning=\npeople=ALEX:\n")
         # the same decision a minute later doesn't rewrite the file
         self.assertFalse(scores.update_today(self.today, self.settings, self.bdays, T(2026, 11, 22, 9, 1), synced=True))
 
