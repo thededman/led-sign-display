@@ -1,0 +1,12 @@
+[Unit]
+Description=LED sign low-battery shutdown
+After=local-fs.target
+
+[Service]
+# As root, to power the Pi off; it only ever reads from the PiSugar
+ExecStart=/usr/bin/python3 /opt/led-sign/battery.py --settings /var/lib/led-sign/settings
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

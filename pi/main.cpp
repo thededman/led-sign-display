@@ -8,6 +8,7 @@
 // show plays today at /var/lib/led-sign/today (or LEDSIGN_TODAY). Personal birthday roasts, kept
 // only on the Pi, are at /var/lib/led-sign/roasts (or LEDSIGN_ROASTS), one "NAME: ROAST" a line.
 #include <chrono>
+#include <csignal>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -125,7 +126,17 @@ static void readRoasts() {
   roastsNow[n] = 0;
 }
 
+// systemd stops the sign with SIGTERM (shutting down, a restart, the battery running flat): the
+// display goes dark rather than staying lit on its last frame
+static volatile std::sig_atomic_t stopping;
+
+static void stop(int) { stopping = 1; }
+
 static void checkSettings() {
+  if (stopping) {
+    matrixOff();
+    std::exit(0);
+  }
   if (Clock::now() - checkedAt < milliseconds(300)) return;
   checkedAt = Clock::now();
   readSettings();
@@ -242,5 +253,7 @@ int main(int argc, char **argv) {
       std::this_thread::sleep_for(milliseconds(1000));
     }
   }
+  std::signal(SIGTERM, stop);
+  std::signal(SIGINT, stop);
   for (;;) runShow();
 }

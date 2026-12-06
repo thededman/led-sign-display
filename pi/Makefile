@@ -23,13 +23,15 @@ install: ledsign
 	install -m 755 web/server.py /opt/led-sign/web/
 	install -m 755 scores.py /opt/led-sign/
 	install -m 644 season.py /opt/led-sign/
+	install -m 755 battery.py /opt/led-sign/
 	install -d -o $(SIGN_USER) /var/lib/led-sign
-	for unit in led-sign led-sign-web led-sign-scores; do \
+	[ -e /dev/i2c-1 ] || raspi-config nonint do_i2c 0  # the battery service reads the PiSugar on I2C
+	for unit in led-sign led-sign-web led-sign-scores led-sign-battery; do \
 	  sed "s/@USER@/$(SIGN_USER)/" systemd/$$unit.service > /etc/systemd/system/$$unit.service; \
 	done
 	systemctl daemon-reload
-	systemctl enable led-sign led-sign-web led-sign-scores
-	systemctl restart led-sign led-sign-web led-sign-scores
+	systemctl enable led-sign led-sign-web led-sign-scores led-sign-battery
+	systemctl restart led-sign led-sign-web led-sign-scores led-sign-battery
 
 clean:
 	rm -f ledsign ledsign-term

@@ -19,6 +19,11 @@ void matrixOrientation(uint8_t) {}
 
 void matrixBrightness(uint8_t l) { level = l; }
 
+void matrixOff() {
+  static const uint8_t blank[WIDTH] = {0};
+  matrixShow(blank);
+}
+
 void matrixShow(const uint8_t *fb) {
   std::printf(tty ? "\033[H" : "\n");
   for (int y = 0; y < 8; y++) {

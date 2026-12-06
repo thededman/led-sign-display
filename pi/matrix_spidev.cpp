@@ -70,6 +70,8 @@ void matrixBrightness(uint8_t l) {
   sendAll(REG_INTENSITY, level);
 }
 
+void matrixOff() { sendAll(REG_SHUTDOWN, 0); }
+
 void matrixShow(const uint8_t *fb) {
   // A glitch on the 3.3 V lines can knock a module out of its settings; refresh them every second
   if (std::chrono::steady_clock::now() - configuredAt > std::chrono::seconds(1)) configure();
